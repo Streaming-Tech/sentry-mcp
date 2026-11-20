@@ -92,6 +92,20 @@ function isInitializeRequest(body: unknown): boolean {
   )
 }
 
+function isNotification(body: unknown): boolean {
+  if (!body) return false
+  if (Array.isArray(body)) {
+    return body.length > 0 && body.every(isNotification)
+  }
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    !("id" in body) &&
+    "method" in body &&
+    typeof (body as { method?: unknown }).method === "string"
+  )
+}
+
 async function withOperationTimeout<T>(
   operation: Promise<T>,
   timeoutMs: number,
@@ -178,18 +192,31 @@ export function createApp(runtime: WrapperRuntime) {
         req.method === "POST" &&
         isInitializeRequest(req.body)
       ) {
+        const newSessionId = randomUUID()
         sessionServer = await runtime.createSessionServer()
         transport = new StreamableHTTPServerTransport({
-          sessionIdGenerator: () => randomUUID(),
+          sessionIdGenerator: () => newSessionId,
         })
         transport.onclose = () => {
-          const activeSessionId = transport?.sessionId
-          if (activeSessionId) sessions.delete(activeSessionId)
+          sessions.delete(newSessionId)
         }
-        await sessionServer.connect(transport)
+        sessions.set(newSessionId, {
+          transport,
+          server: sessionServer,
+        })
+        try {
+          await sessionServer.connect(transport)
+        } catch (error) {
+          sessions.delete(newSessionId)
+          throw error
+        }
       }
 
       if (!transport) {
+        if (req.method === "POST" && isNotification(req.body)) {
+          res.status(202).end()
+          return
+        }
         res.status(400).json({
           jsonrpc: "2.0",
           error: {
