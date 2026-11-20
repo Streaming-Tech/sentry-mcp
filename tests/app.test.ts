@@ -220,6 +220,33 @@ describe("MCP HTTP errors", () => {
     }
   })
 
+  it("accepts uninitialised notifications without a session ID", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {})
+    const fixture = await startHttpFixture()
+    try {
+      const before = fixture.serverCount()
+      const response = await fetch(fixture.url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          method: "notifications/roots/list_changed",
+          params: {},
+        }),
+        signal: AbortSignal.timeout(2000),
+      })
+      expect(response.status).toBe(202)
+      expect(fixture.serverCount()).toBe(before)
+      expect(errors).not.toHaveBeenCalled()
+    } finally {
+      await fixture.close()
+      errors.mockRestore()
+    }
+  })
+
   it("supports fresh initialisation after a session is terminated", async () => {
     const fixture = await startHttpFixture()
     const replacement = new Client({
