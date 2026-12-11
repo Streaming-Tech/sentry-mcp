@@ -15,4 +15,10 @@ Follow strict TypeScript and the existing Biome configuration: two-space indenta
 
 Before publishing a branch or PR, review every proposed commit for code quality and plain language, including identifiers, comments, documentation, test names and commit messages. Describe the actual operation or behaviour and remove vague claims and unnecessary terminology. Keep PR descriptions brief and focused on the problem and solution.
 
+Keep the implementation, documentation, examples, tests, tool descriptions and MCP server instructions independent of specific customers, deployments, agent harnesses, skills and operational workflows.
+
+Document service capabilities, configuration, tool contracts, permissions, technical usage and security boundaries. Business rules, monitoring thresholds, reporting formats, escalation policies, scheduled tasks and organisation-specific workflows belong in the consuming application.
+
+Do not assume that MCP clients have shell access, local filesystem access, persistent memory or an interactive human operator. Document any optional capabilities that require these features separately.
+
 Keep advertised tools and execution checks consistent with discovered token permissions. Preserve per-tool write permissions, same-origin access, organisation/project restrictions and request limits. Organisation-wide writes are hidden in project-constrained sessions. Generic API tools remain read-only. Keep credentials out of logs and responses.

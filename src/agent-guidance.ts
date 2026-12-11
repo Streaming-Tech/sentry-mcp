@@ -2,9 +2,9 @@ import type { ServerContext, ToolConfig } from "./upstream.ts"
 
 export const USAGE_RESOURCE_URI = "sentry-mcp://usage"
 export const API_FALLBACK_POLICY =
-  "Compatibility fallback only: use a dedicated tool first, and use this GET fallback only when no dedicated tool can answer. Check sentry_server_info before falling back. Whenever you use this fallback, tell the operator in your response which dedicated tool failed or what it could not answer, the relevant error/status, and which fallback was used. Ask the operator to inspect MCP sidecar and Sentry logs for a compatibility, tool-coverage or token-permission problem. Token permissions, organisation/project scope and request limits still apply."
+  "Prefer dedicated tools where available. Use this GET compatibility fallback when no dedicated tool can answer; inspect sentry_server_info for permissions and compatibility details. Token permissions, configured organisation/project scope and request limits still apply. Fallback usage is logged for troubleshooting."
 export const API_FALLBACK_NOTICE = {
-  operatorNotificationRequired: true,
+  compatibilityFallback: true,
   message: API_FALLBACK_POLICY,
 }
 
