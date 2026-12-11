@@ -76,13 +76,16 @@ async function fixture(
 describe("protocol-visible agent guidance", () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it("publishes filtered routing, fallback reporting and a readable usage resource", async () => {
+  it("publishes filtered routing, fallback metadata and a readable usage resource", async () => {
     const f = await fixture({ scopes: ["event:read"] })
     try {
       const instructions = f.client.getInstructions()!
       expect(instructions).toContain("Grouped issues: search_issues")
-      expect(instructions).toContain("tell the operator in your response")
-      expect(instructions).toContain("inspect MCP sidecar and Sentry logs")
+      expect(instructions).toContain("Prefer dedicated tools where available")
+      expect(instructions).toContain(
+        "Fallback usage is logged for troubleshooting",
+      )
+      expect(instructions).not.toContain("tell the operator")
       expect(instructions).not.toContain("update_issue")
       expect(instructions).not.toContain("find_teams")
       expect(instructions).not.toContain("get_sentry_resource")
@@ -102,7 +105,7 @@ describe("protocol-visible agent guidance", () => {
       expect(listed).toEqual(
         (await f.client.listTools()).tools.map((tool) => tool.name).sort(),
       )
-      expect(markdown).toContain("token-permission problem")
+      expect(markdown).toContain("Fallback usage is logged for troubleshooting")
       expect(f.paths).toEqual([])
     } finally {
       await f.close()
@@ -115,19 +118,21 @@ describe("protocol-visible agent guidance", () => {
       const tools = (await f.client.listTools()).tools
       for (const name of ["sentry_api_get", "sentry_api_paginate"]) {
         const tool = tools.find((tool) => tool.name === name)!
+        expect(tool.description).toContain("when no dedicated tool can answer")
         expect(tool.description).toContain(
-          "only when no dedicated tool can answer",
+          "Fallback usage is logged for troubleshooting",
         )
-        expect(tool.description).toContain("tell the operator in your response")
-        expect(tool.description).toContain(
-          "inspect MCP sidecar and Sentry logs",
-        )
+        expect(tool.description).not.toContain("tell the operator")
         expect(tool.inputSchema.required).toEqual(["path"])
         expect(tool.annotations?.readOnlyHint).toBe(true)
         expect(JSON.stringify(tool.inputSchema.properties?.path)).toContain(
           "without query or fragment",
         )
       }
+      expect(API_FALLBACK_NOTICE).not.toHaveProperty(
+        "operatorNotificationRequired",
+      )
+      expect(API_FALLBACK_NOTICE.compatibilityFallback).toBe(true)
       for (const tool of tools)
         expect(tool.description).not.toMatch(
           /get_sentry_resource|execute_sentry_tool|search_sentry_tools/,
@@ -165,7 +170,7 @@ describe("protocol-visible agent guidance", () => {
   )
 
   it.each(["sentry_api_get", "sentry_api_paginate"])(
-    "includes operator reporting on failed %s calls",
+    "includes fallback metadata on failed %s calls",
     async (name) => {
       const f = await fixture({
         read: () => {

@@ -127,7 +127,7 @@ Keep `.env` private and outside source control. On Linux, use `chmod 600 .env`. 
 
 ### Run on a Docker host
 
-Use [docker-compose.yml](docker-compose.yml) when your MCP client runs on the host. It publishes the port on loopback so your host agent can connect to **`http://127.0.0.1:7013/mcp`**.
+Use [docker-compose.yml](docker-compose.yml) when your MCP client runs on the host. It publishes the port on loopback so your host client can connect to **`http://127.0.0.1:7013/mcp`**.
 
 ```bash
 docker compose up -d
@@ -135,7 +135,7 @@ docker compose up -d
 
 ### Run as a sidecar
 
-Use [docker-compose.sidecar.yml](docker-compose.sidecar.yml) when your agent runs in a Docker stack. Attach the agent to the template's private `mcp` network and connect to **`http://sentry-mcp:7013/mcp`**. This template keeps the MCP port on that network.
+Use [docker-compose.sidecar.yml](docker-compose.sidecar.yml) when your MCP client runs in a Docker stack. Attach the client to the template's private `mcp` network and connect to **`http://sentry-mcp:7013/mcp`**. This template keeps the MCP port on that network.
 
 ```bash
 docker compose -f docker-compose.sidecar.yml up -d
@@ -208,9 +208,9 @@ For a sidecar deployment, check `/health` from the shared client network; the ex
 
 ## Tools and troubleshooting
 
-Connected agents receive server instructions and tool input schemas. The `sentry-mcp://usage` resource lists the tools available to their session and explains how to choose between them.
+Connected MCP clients receive server instructions and tool input schemas. The `sentry-mcp://usage` resource lists the tools available to their session and explains how to choose between them.
 
-Use dedicated tools such as `search_issues`, `get_issue_details`, `search_logs`, `search_traces`, `search_metrics`, `search_profiles` and `get_profile_details` first. Dataset searches use `period`. If a dedicated read cannot answer a question, inspect `sentry_server_info`, then use `sentry_api_get` or `sentry_api_paginate`. These fallbacks accept GET requests under `/api/0/` on the configured Sentry installation and enforce the organisation/project restrictions, timeout, response size and pagination limits. Agents must tell the operator when they use a fallback, explain which dedicated tool failed or could not answer, and ask the operator to check the MCP sidecar and Sentry logs.
+Prefer dedicated tools such as `search_issues`, `get_issue_details`, `search_logs`, `search_traces`, `search_metrics`, `search_profiles` and `get_profile_details` where available. Dataset searches use `period`. The generic GET tools (`sentry_api_get` and `sentry_api_paginate`) provide compatibility fallbacks under `/api/0/` on the configured Sentry installation when no dedicated tool can answer, and remain subject to token permissions, configured organisation/project scope, timeout, response size and pagination limits. Inspect `sentry_server_info` for permission and compatibility status; fallback usage is logged for troubleshooting.
 
 | Symptom                             | Check                                                                                           |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------- |

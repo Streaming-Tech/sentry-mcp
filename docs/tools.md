@@ -97,7 +97,7 @@ Tables describe an organisation-scoped session. The sidecar supplies `organizati
 
 ## Input notes
 
-- **API fallbacks:** use `sentry_api_get` or `sentry_api_paginate` only when a dedicated tool cannot answer, after checking `sentry_server_info`. Report the dedicated tool’s failure or coverage gap and the fallback used to the operator; ask them to inspect MCP sidecar and Sentry logs for compatibility or token-permission problems. Fallbacks retain token permissions and resource restrictions.
+- **API fallbacks:** prefer dedicated tools where available. `sentry_api_get` and `sentry_api_paginate` provide GET compatibility fallbacks when no dedicated tool can answer and remain subject to token permissions, configured resource scope and request limits. Inspect `sentry_server_info` for permission and compatibility status; fallback usage is logged for troubleshooting.
 - **Issues:** `status` is `resolved`/`unresolved`; `priority` is `low`/`medium`/`high`. Assignment uses `user:123`, `team:123`, `team:team-slug` or `null`. Membership changes use the top-level organisation `memberId`, with `teamRole` set to `contributor`/`admin`; HTTP 202 means pending.
 - **Updates:** project changes use `name`, `slug` or `platform`; team changes use `name` or `slug`. Read the existing alert, monitor or SDK key before changing its settings.
 - **Alerts:** use `kind=issue` and a workflow ID for `get_alert_rule`. `kind=all` searches exact names. `get_alert_options` supplies action/condition schemas. Creating an alert with `detectorIds=[]` and `actionFilters=[]` leaves it without notification sources/actions.
